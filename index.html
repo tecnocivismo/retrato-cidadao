@@ -290,14 +290,393 @@ nav a:hover{color:var(--text);}
       </svg>
       retrato <span class="brand-accent">cidadão</span>
     </a>
-    <p>Parte do <a href="https://tecnocivismo.com.br" style="color:var(--purple-l);">Tecno Civismo</a> · Pinheiro, MA · Projeto cidadão independente</p>
+    <p><a href="https://tecnocivismo.com.br" style="color:var(--purple-l);">Tecno Civismo</a> · Pinheiro, MA · Projeto cidadão independente</p>
     <a href="https://github.com/tecnocivismo" style="color:var(--muted);">Código aberto no GitHub</a>
   </footer>
 </div>
 
 <script>
-// Dados reais via proxy Cloudflare Function
+
+// Dados de exemplo (sem API)
 let MUN = null;
+
+
+function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function fmt(v, unit){
+  if(v == null) return '—';
+  if(unit === '%') return v.toFixed(1)+'%';
+  if(unit && unit.includes('R$')){
+    if(Math.abs(v)>=1e9) return 'R$ '+(v/1e9).toFixed(2)+' bi';
+    if(Math.abs(v)>=1e6) return 'R$ '+(v/1e6).toFixed(2)+' mi';
+    return 'R$ '+v.toFixed(2);
+  }
+  if(typeof v === 'number') return v % 1 === 0 ? String(v) : v.toFixed(3);
+  return String(v);
+}
+function ind(data, code){ return data?.indicadores?.[code] || null; }
+function val(data, code){ const d = ind(data,code); return d ? d.value : null; }
+function scoreColor(v, max100){
+  const pct = max100 ? v : v * 100;
+  if(pct >= 70) return 'var(--green)';
+  if(pct >= 50) return 'var(--yellow)';
+  return 'var(--red)';
+}
+
+function loadAll(){
+  renderHeroGauges(MUN);
+  renderIDHM(MUN);
+  renderIPS(MUN);
+  renderSaude(MUN, MUN);
+  renderEducacao(MUN);
+  renderSocial(MUN);
+  renderODS(MUN);
+}
+
+function renderHeroGauges(mun){
+  const idhm = ind(mun,'idhm');
+  const mort = ind(mun,'mortalidade_infantil');
+  const ideb = ind(mun,'ideb_anos_iniciais');
+  const ips  = ind(mun,'ips_geral');
+
+  const idhmV  = idhm?.value || 0;
+  const mortV  = mort?.value || 0;
+  const idebV  = ideb?.value || 0;
+  const ipsV   = ips?.value  || 0;
+
+  document.getElementById('hero-gauges').innerHTML = `
+    <div class="gauge-card">
+      <div class="gauge-label">IDHM</div>
+      <div class="gauge-val" style="color:${scoreColor(idhmV, false)};">${idhmV.toFixed(3)}</div>
+      <div class="gauge-track"><div class="gauge-fill" style="width:${idhmV*100}%;background:${scoreColor(idhmV,false)};"></div></div>
+      <div class="gauge-sub">Médio/Alto · escala 0–1 · ${idhm?.year||'—'}</div>
+    </div>
+    <div class="gauge-card">
+      <div class="gauge-label">Mortalidade infantil</div>
+      <div class="gauge-val" style="color:${mortV<=15?'var(--green)':mortV<=25?'var(--yellow)':'var(--red)'};">${mortV.toFixed(1)}</div>
+      <div class="gauge-track"><div class="gauge-fill" style="width:${Math.min(mortV*2,100)}%;background:${mortV<=15?'var(--green)':mortV<=25?'var(--yellow)':'var(--red)'};"></div></div>
+      <div class="gauge-sub">por mil nascidos vivos · meta ≤ 10 · ${mort?.year||'—'}</div>
+    </div>
+    <div class="gauge-card">
+      <div class="gauge-label">IDEB anos iniciais</div>
+      <div class="gauge-val" style="color:${idebV>=6?'var(--green)':idebV>=4.5?'var(--yellow)':'var(--red)'};">${idebV.toFixed(1)}</div>
+      <div class="gauge-track"><div class="gauge-fill" style="width:${idebV/10*100}%;background:${idebV>=6?'var(--green)':idebV>=4.5?'var(--yellow)':'var(--red)'};"></div></div>
+      <div class="gauge-sub">escala 0–10 · meta nacional 6,0 · ${ideb?.year||'—'}</div>
+    </div>
+    <div class="gauge-card">
+      <div class="gauge-label">IPS geral</div>
+      <div class="gauge-val" style="color:${scoreColor(ipsV,true)};">${ipsV.toFixed(1)}</div>
+      <div class="gauge-track"><div class="gauge-fill" style="width:${ipsV}%;background:${scoreColor(ipsV,true)};"></div></div>
+      <div class="gauge-sub">Índice de Progresso Social · 0–100 · ${ips?.year||'—'}</div>
+    </div>
+  `;
+}
+
+function renderIDHM(mun){
+  const idhm   = ind(mun,'idhm');
+  const idhmE  = ind(mun,'idhm_educacao');
+  const idhmL  = ind(mun,'idhm_longevidade');
+  const idhmR  = ind(mun,'idhm_renda');
+  const exp    = ind(mun,'expectativa_vida');
+  const analf  = ind(mun,'taxa_analfabetismo');
+  const gini   = ind(mun,'gini');
+  const pib_pc = ind(mun,'pib_per_capita');
+
+  const v = idhm?.value || 0;
+  let classif = v >= 0.8 ? 'Muito alto' : v >= 0.7 ? 'Alto' : v >= 0.6 ? 'Médio' : 'Baixo';
+  const classColor = v >= 0.7 ? 'var(--green)' : v >= 0.6 ? 'var(--yellow)' : 'var(--red)';
+
+  document.getElementById('idhm-content').innerHTML = `
+    <div style="display:flex;align-items:flex-end;gap:16px;margin-bottom:4px;">
+      <span style="font-size:clamp(56px,8vw,88px);font-weight:800;letter-spacing:-.06em;line-height:1;color:${classColor};">${v.toFixed(3)}</span>
+      <div style="padding-bottom:8px;">
+        <div style="font-size:14px;font-weight:700;color:${classColor};">${classif}</div>
+        <div style="font-size:12px;color:var(--muted);">Brasil: 0,765 · Nordeste: 0,663 · ${idhm?.year||''}</div>
+      </div>
+    </div>
+    <div class="idhm-row">
+      ${renderIDHMCell('Longevidade', idhmL)}
+      ${renderIDHMCell('Educação', idhmE)}
+      ${renderIDHMCell('Renda', idhmR)}
+      <div class="idhm-cell">
+        <div class="idhm-label">Expectativa de vida</div>
+        <div class="idhm-val" style="color:var(--purple-l);font-size:30px;">${exp ? exp.value.toFixed(1)+' anos' : '—'}</div>
+        <div style="font-size:12px;color:var(--muted);margin-top:4px;">${exp?.year||''}</div>
+      </div>
+    </div>
+    <p class="fonte">Fonte: <a href="${idhm?.source_url||'#'}" target="_blank">PNUD / Atlas Brasil</a></p>
+  `;
+}
+
+function renderIDHMCell(label, d){
+  if(!d) return `<div class="idhm-cell"><div class="idhm-label">${label}</div><div class="idhm-val" style="color:var(--muted);">—</div></div>`;
+  const v   = d.value;
+  const col = scoreColor(v, false);
+  return `
+    <div class="idhm-cell">
+      <div class="idhm-label">${label}</div>
+      <div class="idhm-val" style="color:${col};">${v.toFixed(3)}</div>
+      <div class="idhm-track"><div class="idhm-fill" style="width:${v*100}%;background:${col};"></div></div>
+      <div style="font-size:11px;color:var(--muted);margin-top:5px;">${d.year}</div>
+    </div>
+  `;
+}
+
+function renderIPS(mun){
+  const ips   = ind(mun,'ips_geral');
+  const nhb   = ind(mun,'ips_nhb');   // Necessidades humanas básicas
+  const fbe   = ind(mun,'ips_fbe');   // Fundamentos do bem-estar
+  const oport = ind(mun,'ips_oportunidades');
+  const saude = ind(mun,'ips_saude_bem_estar');
+  const seg   = ind(mun,'ips_seguranca_pessoal');
+  const edu   = ind(mun,'ips_conhecimento_basico');
+  const lib   = ind(mun,'ips_liberdades');
+  const incl  = ind(mun,'ips_inclusao_social');
+
+  const dims = [
+    { label: 'Necessidades humanas básicas', d: nhb },
+    { label: 'Fundamentos do bem-estar',      d: fbe },
+    { label: 'Oportunidades',                 d: oport },
+  ];
+
+  document.getElementById('ips-content').innerHTML = `
+    <div style="display:flex;align-items:flex-end;gap:16px;margin-bottom:24px;">
+      <span style="font-size:clamp(56px,8vw,88px);font-weight:800;letter-spacing:-.06em;line-height:1;color:${scoreColor(ips?.value||0,true)};">${ips ? ips.value.toFixed(1) : '—'}</span>
+      <div style="padding-bottom:8px;">
+        <div style="font-size:12px;color:var(--muted);">escala 0–100 · ${ips?.year||''}</div>
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:24px;">
+      ${dims.map(({label,d}) => {
+        if(!d) return `<div class="idhm-cell"><div class="idhm-label">${label}</div><div style="font-size:28px;font-weight:800;color:var(--muted);">—</div></div>`;
+        const col = scoreColor(d.value, true);
+        return `
+          <div class="idhm-cell">
+            <div class="idhm-label">${label}</div>
+            <div style="font-size:36px;font-weight:800;letter-spacing:-.05em;color:${col};margin-bottom:6px;">${d.value.toFixed(1)}</div>
+            <div class="idhm-track"><div class="idhm-fill" style="width:${d.value}%;background:${col};"></div></div>
+            <div style="font-size:11px;color:var(--muted);margin-top:5px;">${d.year}</div>
+          </div>
+        `;
+      }).join('')}
+    </div>
+    <div class="ips-section">
+      ${renderIPSBlock('Saúde e bem-estar', saude, [
+        { label: 'Cobertura vacinal',   code: 'ips_cobertura_vacinal', d: ind(mun,'ips_cobertura_vacinal') },
+        { label: 'Mortalidade infantil (5a)', code:'', d: ind(mun,'ips_mort_infantil_5') },
+        { label: 'Hospitalizações evitáveis', code:'', d: ind(mun,'ips_hospit_csap') },
+        { label: 'Gravidez na adolescência', code:'', d: ind(mun,'ips_gravidez_adolescencia') },
+      ])}
+      ${renderIPSBlock('Segurança pessoal', seg, [
+        { label: 'Homicídios (100 mil hab.)', d: ind(mun,'ips_homicidios') },
+        { label: 'Assassin. de mulheres',    d: ind(mun,'ips_assassinatos_mulheres') },
+        { label: 'Assassin. de jovens',      d: ind(mun,'ips_assassinatos_jovens') },
+      ])}
+      ${renderIPSBlock('Moradia e saneamento', ind(mun,'ips_moradia'), [
+        { label: 'Esgoto adequado',          d: ind(mun,'ips_esgoto_adequado') },
+        { label: 'Água tratada',             d: ind(mun,'ips_agua_rede') },
+        { label: 'Coleta de resíduos',       d: ind(mun,'ips_coleta_residuos') },
+        { label: 'Iluminação elétrica',      d: ind(mun,'ips_iluminacao_eletrica') },
+      ])}
+      ${renderIPSBlock('Inclusão social', incl, [
+        { label: 'Paridade de gênero',       d: ind(mun,'ips_paridade_genero') },
+        { label: 'Paridade racial',          d: ind(mun,'ips_paridade_negros') },
+        { label: 'Direitos humanos',         d: ind(mun,'ips_direitos_humanos') },
+        { label: 'Liberdades individuais',   d: ind(mun,'ips_liberdades') },
+      ])}
+    </div>
+    <p class="fonte">Fonte: <a href="${ips?.source_url||'#'}" target="_blank">Instituto do Homem e Meio Ambiente — IPS Municípios</a></p>
+  `;
+}
+
+function renderIPSBlock(title, mainD, rows){
+  const mainVal = mainD?.value;
+  const col = mainVal != null ? scoreColor(mainVal, true) : 'var(--muted)';
+  return `
+    <div class="ips-block">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <div class="ips-block-title">${title}</div>
+        ${mainVal != null ? `<span style="font-size:22px;font-weight:800;color:${col};">${mainVal.toFixed(1)}</span>` : ''}
+      </div>
+      ${rows.map(r => {
+        const d = r.d;
+        if(!d) return '';
+        const c = scoreColor(d.value, true);
+        return `
+          <div class="ips-row">
+            <span class="ips-row-label">${r.label}</span>
+            <span class="ips-row-val" style="color:${c};">${fmt(d.value, d.unit)}</span>
+          </div>
+        `;
+      }).join('')}
+    </div>
+  `;
+}
+
+function renderSaude(mun, saude){
+  const rows = [
+    { label: 'Mortalidade infantil',          code: 'mortalidade_infantil', meta: '≤ 10', melhor: 'menor' },
+    { label: 'Leitos SUS por mil hab.',        code: 'leitos_por_mil',       meta: '≥ 2,0', melhor: 'maior' },
+    { label: 'Leitos UTI SUS por 100 mil',    code: 'leitos_uti_sus_por_100k', meta: '≥ 10', melhor: 'maior' },
+    { label: 'Cobertura ESF',                 code: 'cobertura_esf',        meta: '≥ 90%', melhor: 'maior' },
+    { label: 'Cobertura ACS',                 code: 'cobertura_acs',        meta: '≥ 90%', melhor: 'maior' },
+    { label: 'Agentes comunit. ativos',       code: 'acs_ativos',           meta: '—',     melhor: 'maior' },
+    { label: 'Expectativa de vida',           code: 'expectativa_vida',     meta: '≥ 75 anos', melhor: 'maior' },
+    { label: 'Taxa de analfabetismo',         code: 'taxa_analfabetismo',   meta: '—',     melhor: 'menor' },
+  ];
+
+  const rowsHtml = rows.map(r => {
+    const d = ind(mun, r.code);
+    if(!d) return '';
+    const v = d.value;
+    let badge = '';
+    if(r.code==='mortalidade_infantil') badge = v<=10 ? '<span class="badge badge-ok">Dentro da meta</span>' : v<=20 ? '<span class="badge badge-warn">Atenção</span>' : '<span class="badge badge-danger">Acima da meta</span>';
+    if(r.code==='cobertura_esf'||r.code==='cobertura_acs') badge = v>=90 ? '<span class="badge badge-ok">Meta atingida</span>' : v>=70 ? '<span class="badge badge-warn">Parcial</span>' : '<span class="badge badge-danger">Abaixo da meta</span>';
+    if(r.code==='leitos_por_mil') badge = v>=2 ? '<span class="badge badge-ok">Adequado</span>' : '<span class="badge badge-danger">Insuficiente</span>';
+    return `
+      <tr>
+        <td class="td-name">${r.label}</td>
+        <td class="td-val">${fmt(v, d.unit)}</td>
+        <td style="font-size:12px;color:var(--muted);">${r.meta}</td>
+        <td>${badge}</td>
+        <td style="font-size:11px;color:var(--muted);">${d.year}</td>
+        <td style="font-size:11px;color:var(--muted);"><a href="${d.source_url}" target="_blank" style="color:var(--purple-l);">${d.source}</a></td>
+      </tr>
+    `;
+  }).join('');
+
+  document.getElementById('saude-content').innerHTML = `
+    <table class="data-table">
+      <thead><tr><th>Indicador</th><th style="text-align:right;">Valor</th><th>Meta</th><th>Situação</th><th>Ano</th><th>Fonte</th></tr></thead>
+      <tbody>${rowsHtml}</tbody>
+    </table>
+  `;
+}
+
+function renderEducacao(mun){
+  const rows = [
+    { label: 'IDEB Anos Iniciais',        code: 'ideb_anos_iniciais',    meta: '6,0 (2023)' },
+    { label: 'IDEB Anos Finais',          code: 'ideb_anos_finais',      meta: '5,5 (2023)' },
+    { label: 'IPS — conhecimento básico', code: 'ips_conhecimento_basico', meta: '—' },
+    { label: 'Abandono Ensino Fundamental', code: 'ips_abandono_fund',   meta: '< 1%' },
+    { label: 'Abandono Ensino Médio',     code: 'ips_abandono_medio',    meta: '< 5%' },
+    { label: 'Distorção série-idade',     code: 'ips_distorcao_serie',   meta: '—' },
+    { label: 'Taxa de analfabetismo',     code: 'taxa_analfabetismo',    meta: '0%' },
+    { label: 'Mediana ENEM',             code: 'ips_enem_mediana',      meta: '—' },
+  ];
+
+  const rowsHtml = rows.map(r => {
+    const d = ind(mun, r.code);
+    if(!d) return '';
+    const v = d.value;
+    let badge = '';
+    if(r.code==='ideb_anos_iniciais') badge = v>=6 ? '<span class="badge badge-ok">Meta atingida</span>' : v>=4 ? '<span class="badge badge-warn">Abaixo da meta</span>' : '<span class="badge badge-danger">Crítico</span>';
+    if(r.code==='ideb_anos_finais') badge = v>=5.5 ? '<span class="badge badge-ok">Meta atingida</span>' : v>=3.5 ? '<span class="badge badge-warn">Abaixo</span>' : '<span class="badge badge-danger">Crítico</span>';
+    return `
+      <tr>
+        <td class="td-name">${r.label}</td>
+        <td class="td-val">${fmt(v, d.unit)}</td>
+        <td style="font-size:12px;color:var(--muted);">${r.meta}</td>
+        <td>${badge}</td>
+        <td style="font-size:11px;color:var(--muted);">${d.year}</td>
+      </tr>
+    `;
+  }).join('');
+
+  document.getElementById('edu-content').innerHTML = `
+    <table class="data-table">
+      <thead><tr><th>Indicador</th><th style="text-align:right;">Valor</th><th>Meta</th><th>Situação</th><th>Ano</th></tr></thead>
+      <tbody>${rowsHtml}</tbody>
+    </table>
+    <p class="fonte">Fontes: INEP, Censo Escolar, MEC.</p>
+  `;
+}
+
+function renderSocial(mun){
+  const rows = [
+    { label: 'Renda per capita',      code: 'renda_per_capita' },
+    { label: 'PIB per capita',        code: 'pib_per_capita' },
+    { label: 'Índice de Gini',        code: 'gini' },
+    { label: 'Extrema pobreza',       code: 'pct_extrema_pobreza' },
+    { label: 'Pobreza',               code: 'pct_pobreza' },
+    { label: 'Famílias Bolsa Família', code: 'bf_familias' },
+    { label: '% famílias no BF',      code: 'bf_familias_pct' },
+    { label: 'Valor médio BF',        code: 'bf_valor_medio' },
+  ];
+
+  const rowsHtml = rows.map(r => {
+    const d = ind(mun, r.code);
+    if(!d) return '';
+    return `
+      <tr>
+        <td class="td-name">${r.label}</td>
+        <td class="td-val">${fmt(d.value, d.unit)}</td>
+        <td style="font-size:11px;color:var(--muted);">${d.year}</td>
+        <td style="font-size:11px;color:var(--muted);"><a href="${d.source_url}" target="_blank" style="color:var(--purple-l);">${d.source}</a></td>
+      </tr>
+    `;
+  }).join('');
+
+  document.getElementById('social-content').innerHTML = `
+    <table class="data-table">
+      <thead><tr><th>Indicador</th><th style="text-align:right;">Valor</th><th>Ano</th><th>Fonte</th></tr></thead>
+      <tbody>${rowsHtml}</tbody>
+    </table>
+  `;
+}
+
+function renderODS(mun){
+  const odsCodes = [
+    { n:1, label:'Erradicação da pobreza',        code:'idsc_ods1' },
+    { n:2, label:'Fome zero',                     code:'idsc_ods2' },
+    { n:3, label:'Saúde e bem-estar',             code:'idsc_ods3' },
+    { n:4, label:'Educação de qualidade',         code:'idsc_ods4' },
+    { n:5, label:'Igualdade de gênero',           code:'idsc_ods5' },
+    { n:6, label:'Água e saneamento',             code:'idsc_ods6' },
+    { n:7, label:'Energia limpa',                 code:'idsc_ods7' },
+    { n:8, label:'Trabalho e crescimento',        code:'idsc_ods8' },
+    { n:9, label:'Indústria e infraestrutura',    code:'idsc_ods9' },
+    { n:10,label:'Redução das desigualdades',     code:'idsc_ods10' },
+    { n:11,label:'Cidades sustentáveis',          code:'idsc_ods11' },
+    { n:12,label:'Consumo responsável',           code:'idsc_ods12' },
+    { n:13,label:'Ação climática',                code:'idsc_ods13' },
+    { n:14,label:'Vida na água',                  code:'idsc_ods14' },
+    { n:15,label:'Vida terrestre',                code:'idsc_ods15' },
+    { n:16,label:'Paz e justiça',                 code:'idsc_ods16' },
+    { n:17,label:'Parcerias',                     code:'idsc_ods17' },
+  ];
+
+  const geral = ind(mun,'idsc_pontuacao_geral');
+  const class_ = ind(mun,'idsc_classificacao');
+
+  const cards = odsCodes.map(o => {
+    const d = ind(mun, o.code);
+    if(!d) return '';
+    const v   = d.value;
+    const col = scoreColor(v, true);
+    return `
+      <div class="ods-card" title="${o.label}">
+        <div class="ods-num">ODS ${o.n}</div>
+        <div class="ods-score" style="color:${col};">${v.toFixed ? v.toFixed(0) : v}</div>
+        <div class="ods-bar" style="width:${v}%;background:${col};height:3px;border-radius:2px;"></div>
+      </div>
+    `;
+  }).join('');
+
+  document.getElementById('ods-content').innerHTML = `
+    <div style="display:flex;align-items:flex-end;gap:24px;margin-bottom:24px;flex-wrap:wrap;">
+      ${geral ? `<div>
+        <span style="font-size:clamp(48px,7vw,80px);font-weight:800;letter-spacing:-.06em;line-height:1;color:${scoreColor(geral.value,true)};">${geral.value.toFixed(1)}</span>
+        <div style="font-size:12px;color:var(--muted);margin-top:4px;">Pontuação geral IDSC · ${geral.year}</div>
+      </div>` : ''}
+      ${class_ ? `<div style="padding-bottom:8px;">
+        <span style="font-size:14px;font-weight:600;color:var(--muted);">Classificação: </span>
+        <span style="font-size:14px;font-weight:700;color:var(--purple-l);">Posição ${class_.value} entre municípios do MA</span>
+      </div>` : ''}
+    </div>
+    <div class="ods-grid">${cards}</div>
+    <p class="fonte">Fonte: <a href="${geral?.source_url||'#'}" target="_blank">IDSC — Índice de Desenvolvimento Sustentável das Cidades</a> · Escala 0–100.</p>
+  `;
+}
 
 async function loadData() {
   try {
@@ -312,8 +691,8 @@ async function loadData() {
   }
 }
 
-
 loadData();
+
 </script>
 </body>
 </html>
