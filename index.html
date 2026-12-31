@@ -6,6 +6,7 @@
 <title>Retrato Cidadão · Pinheiro, MA</title>
 <meta name="description" content="Indicadores públicos de Pinheiro (MA), com fontes e referências temporais identificadas.">
 <link rel="canonical" href="https://retrato-cidadao.tecnocivismo.com.br/">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Retrato Cidadão · Pinheiro, MA">
 <meta property="og:description" content="Indicadores públicos de Pinheiro (MA), com fontes e referências temporais identificadas.">
@@ -33,7 +34,7 @@
 }
 *{box-sizing:border-box;margin:0;padding:0;}
 html{scroll-behavior:smooth;}
-body{background:var(--bg);color:var(--text);font-family:var(--font);font-size:15px;line-height:1.6;}
+body{background:var(--bg);color:var(--text);font-family:var(--font);font-size:15px;line-height:1.6;overflow-wrap:break-word;}
 a{color:inherit;text-decoration:none;}
 a:focus-visible,button:focus-visible,[tabindex="0"]:focus-visible{outline:3px solid var(--purple-l);outline-offset:3px;}
 .skip-link{position:absolute;left:12px;top:-100px;z-index:200;background:var(--purple);color:#fff;padding:10px 14px;font-weight:700;}
@@ -96,7 +97,7 @@ nav a:hover{color:var(--text);}
 
 /* ── DATA TABLE ── */
 .data-table{width:100%;border-collapse:collapse;font-size:13px;}
-.table-wrap{max-width:100%;overflow-x:auto;overscroll-behavior-inline:contain;}
+.table-wrap{max-width:100%;overflow-x:auto;overscroll-behavior-inline:contain;-webkit-overflow-scrolling:touch;}
 .data-table{min-width:680px;}
 .data-table caption{text-align:left;padding:8px 14px;color:var(--muted);font-size:12px;}
 .data-table th{text-align:left;padding:10px 14px;border-bottom:1px solid var(--line);color:var(--muted);font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;white-space:nowrap;}
@@ -159,7 +160,7 @@ nav a:hover{color:var(--text);}
 /* ── RESPONSIVE ── */
 @media(max-width:800px){
   .site-header{flex-wrap:wrap;padding:12px 0;gap:14px;}
-  nav{order:3;width:100%;gap:18px;overflow-x:auto;white-space:nowrap;padding:4px 0 8px;}
+  nav{order:3;width:100%;gap:18px;overflow-x:auto;white-space:nowrap;padding:4px 0 8px;-webkit-overflow-scrolling:touch;}
   .hero{grid-template-columns:1fr;}
   .gauge-grid{grid-template-columns:1fr 1fr;}
   .index-grid{grid-template-columns:1fr 1fr;}
@@ -168,7 +169,7 @@ nav a:hover{color:var(--text);}
   .ods-grid{grid-template-columns:repeat(4,1fr);}
   .shell{padding:0 18px;}
 }
-@media(max-width:420px){.gauge-card{padding:14px 11px 12px;}.gauge-sub{font-size:10px;}.index-grid{grid-template-columns:1fr;}}
+@media(max-width:420px){.gauge-card{padding:14px 11px 12px;}.gauge-sub{font-size:10px;}.index-grid{grid-template-columns:1fr;}.ods-grid{grid-template-columns:repeat(3,1fr);}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto;}.spinner{animation:none;}}
 </style>
 </head>
@@ -178,23 +179,7 @@ nav a:hover{color:var(--text);}
   <header class="site-header">
     <div style="display:flex;flex-direction:column;gap:4px;">
       <a class="brand" href="/" aria-label="Retrato Cidadão, início">
-        <!-- Logo Retrato Cidadão -->
-        <svg width="30" height="30" viewBox="0 0 102 102" xmlns="http://www.w3.org/2000/svg">
-          <g fill="#2A2440">
-            <rect x="0" y="0" width="30" height="30"/>
-            <rect x="36" y="0" width="30" height="30"/>
-            <rect x="0" y="36" width="30" height="30"/>
-            <rect x="72" y="36" width="30" height="30"/>
-            <rect x="0" y="72" width="30" height="30"/>
-            <rect x="72" y="72" width="30" height="30"/>
-          </g>
-          <rect x="72" y="0" width="30" height="30" fill="#9B5DE5"/>
-          <rect x="36" y="72" width="30" height="30" fill="#9B5DE5"/>
-          <circle cx="51" cy="45" r="22" stroke="#C77DFF" stroke-width="5" fill="none"/>
-          <circle cx="43" cy="40" r="3" fill="#C77DFF"/>
-          <circle cx="59" cy="40" r="3" fill="#C77DFF"/>
-          <path d="M41 52c3 5 17 5 20 0" stroke="#C77DFF" stroke-width="4" stroke-linecap="round" fill="none"/>
-        </svg>
+        <img src="/favicon.svg" width="30" height="30" alt="">
         retrato <span class="brand-accent">cidadão</span>
       </a>
       <span class="brand-parent">parte do <a href="https://tecnocivismo.com.br">tecno civismo</a></span>
@@ -313,15 +298,7 @@ nav a:hover{color:var(--text);}
 <div class="shell">
   <footer class="site-footer">
     <a class="brand" href="#" style="font-size:14px;">
-      <svg width="22" height="22" viewBox="0 0 102 102" xmlns="http://www.w3.org/2000/svg">
-        <g fill="#2A2440"><rect x="0" y="0" width="30" height="30"/><rect x="36" y="0" width="30" height="30"/><rect x="0" y="36" width="30" height="30"/><rect x="72" y="36" width="30" height="30"/><rect x="0" y="72" width="30" height="30"/><rect x="72" y="72" width="30" height="30"/></g>
-        <rect x="72" y="0" width="30" height="30" fill="#9B5DE5"/>
-        <rect x="36" y="72" width="30" height="30" fill="#9B5DE5"/>
-        <circle cx="51" cy="45" r="22" stroke="#C77DFF" stroke-width="5" fill="none"/>
-        <circle cx="43" cy="40" r="3" fill="#C77DFF"/>
-        <circle cx="59" cy="40" r="3" fill="#C77DFF"/>
-        <path d="M41 52c3 5 17 5 20 0" stroke="#C77DFF" stroke-width="4" stroke-linecap="round" fill="none"/>
-      </svg>
+      <img src="/favicon.svg" width="22" height="22" alt="">
       retrato <span class="brand-accent">cidadão</span>
     </a>
     <p><a href="https://tecnocivismo.com.br" style="color:var(--purple-l);">Tecno Civismo</a> · Pinheiro, MA · Projeto do Tecno Civismo</p>
